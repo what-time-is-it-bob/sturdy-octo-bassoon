@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Macro Trends and Housing Prices</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        * {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        h1 {
+            text-align: center;
+            font-weight: 600;
+            padding-top: 30px;
+        }
+
+        #container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        #scene-title {
+            text-align: center;
+            font-weight: 600;
+        }
+
+        #scene-desc {
+            text-align: center;
+        }
+
+        .button-container {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        button {
+            padding: 6px 12px;
+            margin: 0 4px;
+            border-radius: 10%;
+        }
+
+        #graph-centering {
+            display: flex;
+            justify-content: center;
+        }
+
+        svg {
+            display: block;
+        }
+
+        .tooltip {
+            position: absolute;
+            padding: 20px;
+            background: #fff;
+            border: 1px solid #ccc;
+            opacity: 1;
+        }
+
+        #analysis-section {
+            max-width: 1000px;
+            padding-top: 18px;
+        }
+
+        #analysis-section h2 {
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .analysis-block {
+            margin-bottom: 18px;
+        }
+
+        .analysis-block h3 {
+            font-weight: 600;
+            margin: 0 0 4px 0;
+        }
+
+        .analysis-block p {
+            margin: 0;
+        }
+
+        .guide-line {
+            stroke: #7fb3b3;
+            stroke-width: 1;
+            stroke-dasharray: 4 4;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #hover-hint {
+            text-align: center;
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Macro Trends and Housing Prices</h1>
+
+    <div id="container">
+        <div class="button-container">
+            <button id="prev-button" onclick="changeScene(-1)" disabled>Previous</button>
+            <button id="next-button" onclick="changeScene(1)">Next</button>
+        </div>
+
+        <div id="scene-title">1. Inflation Over Time</div>
+        <div id="scene-desc">The first view shows how inflation changed over time and gives the overall macroeconomic
+            backdrop.</div>
+
+        <div id="graph-centering">
+            <svg id="graph" width="800" height="450"></svg>
+        </div>
+
+        <div id="analysis-section">
+            <h2>Dashboard Explanation</h2>
+            <div id="scene-analysis-container">
+                <div class="analysis-block">
+                    <h3 id="analysis-title">Analysis</h3>
+                    <p id="analysis-text">The dashboard explores whether lower mortgage rates in the early 2020s created
+                        a more affordable housing
+                        market than the high-rate 1980s. The answer is no: even though borrowing became cheaper, housing
+                        prices rose
+                        sharply, so affordability did not improve in the way the lower rates might suggest. Here is
+                        another view of
+                        the same data: <a
+                            href="https://public.tableau.com/app/profile/mahin.kukreja/viz/CPS416-Assignment1/Dashboard1?publish=yes">Tableau
+                            Public Dashboard</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tooltip" class="tooltip"></div>
+
+    <script>
+        let currentScene = 0;
+        const data = [
+            {
+                "quarter": "1975 Q1",
+                "cpi": 52.6,
+                "rate": 9.2,
+                "hpi": 59.9
+            },
+            {
+                "quarter": "1975 Q2",
+                "cpi": 53.2,
+                "rate": 8.9,
+                "hpi": 60.8
+            },
+            {
+                "quarter": "1975 Q3",
+                "cpi": 54.3,
+                "rate": 9.0,
+                "hpi": 61.2
+            },
+            {
+                "quarter": "1975 Q4",
+                "cpi": 55.3,
+                "rate": 9.2,
+                "hpi": 62.3
+            },
+            {
+                "quarter": "1976 Q1",
+                "cpi": 55.9,
+                "rate": 8.9,
+                "hpi": 62.8
+            },
+            {
+                "quarter": "1976 Q2",
+                "cpi": 56.4,
+                "rate": 8.8,
+                "hpi": 65.4
+            },
+            {
+                "quarter": "1976 Q3",
+                "cpi": 57.3,
+                "rate": 9.0,
+                "hpi": 66.5
+            },
+            {
+                "quarter": "1976 Q4",
+                "cpi": 58.1,
+                "rate": 8.8,
+                "hpi": 67.2
+            },
+            {
+                "quarter": "1977 Q1",
+                "cpi": 59.2,
+                "rate": 8.7,
+                "hpi": 69.4
+            },
+            {
+                "quarter": "1977 Q2",
+                "cpi": 60.2,
+                "rate": 8.8,
+                "hpi": 72.6
+            },
+            {
+                "quarter": "1977 Q3",
+                "cpi": 61.1,
+                "rate": 8.9,
+                "hpi": 74.3
+            },
+            {
+                "quarter": "1977 Q4",
+                "cpi": 62.0,
+                "rate": 8.9,
+                "hpi": 77.1
+            },
+            {
+                "quarter": "1978 Q1",
+                "cpi": 63.0,
+                "rate": 9.1,
+                "hpi": 79.4
+            },
+            {
+                "quarter": "1978 Q2",
+                "cpi": 64.5,
+                "rate": 9.6,
+                "hpi": 82.4
+            },
+            {
+                "quarter": "1978 Q3",
+                "cpi": 66.0,
+                "rate": 9.8,
+                "hpi": 85.1
+            },
+            {
+                "quarter": "1978 Q4",
+                "cpi": 67.5,
+                "rate": 10.1,
+                "hpi": 87.5
+            },
+            {
+                "quarter": "1979 Q1",
+                "cpi": 69.2,
+                "rate": 10.4,
+                "hpi": 91.4
+            },
+            {
+                "quarter": "1979 Q2",
+                "cpi": 71.4,
+                "rate": 10.8,
+                "hpi": 94.4
+            },
+            {
+                "quarter": "1979 Q3",
+                "cpi": 73.7,
+                "rate": 11.2,
+                "hpi": 96.5
+            },
+            {
+                "quarter": "1979 Q4",
+                "cpi": 76.0,
+                "rate": 12.5,
+                "hpi": 98.3
+            },
+            {
+                "quarter": "1980 Q1",
+                "cpi": 79.0,
+                "rate": 13.7,
+                "hpi": 100.0
+            },
+            {
+                "quarter": "1980 Q2",
+                "cpi": 81.7,
+                "rate": 14.4,
+                "hpi": 101.7
+            },
+            {
+                "quarter": "1980 Q3",
+                "cpi": 83.2,
+                "rate": 12.6,
+                "hpi": 104.4
+            },
+            {
+                "quarter": "1980 Q4",
+                "cpi": 85.6,
+                "rate": 14.2,
+                "hpi": 104.6
+            },
+            {
+                "quarter": "1981 Q1",
+                "cpi": 87.9,
+                "rate": 15.1,
+                "hpi": 105.1
+            },
+            {
+                "quarter": "1981 Q2",
+                "cpi": 89.8,
+                "rate": 16.2,
+                "hpi": 107.3
+            },
+            {
+                "quarter": "1981 Q3",
+                "cpi": 92.3,
+                "rate": 17.4,
+                "hpi": 108.9
+            },
+            {
+                "quarter": "1981 Q4",
+                "cpi": 93.8,
+                "rate": 17.7,
+                "hpi": 107.5
+            },
+            {
+                "quarter": "1982 Q1",
+                "cpi": 94.6,
+                "rate": 17.4,
+                "hpi": 106.1
+            },
+            {
+                "quarter": "1982 Q2",
+                "cpi": 96.0,
+                "rate": 16.8,
+                "hpi": 108.7
+            },
+            {
+                "quarter": "1982 Q3",
+                "cpi": 97.6,
+                "rate": 16.2,
+                "hpi": 106.9
+            },
+            {
+                "quarter": "1982 Q4",
+                "cpi": 97.9,
+                "rate": 14.0,
+                "hpi": 111.6
+            },
+            {
+                "quarter": "1983 Q1",
+                "cpi": 98.0,
+                "rate": 13.0,
+                "hpi": 114.4
+            },
+            {
+                "quarter": "1983 Q2",
+                "cpi": 99.1,
+                "rate": 12.8,
+                "hpi": 115.8
+            },
+            {
+                "quarter": "1983 Q3",
+                "cpi": 100.1,
+                "rate": 13.6,
+                "hpi": 116.8
+            },
+            {
+                "quarter": "1983 Q4",
+                "cpi": 101.1,
+                "rate": 13.5,
+                "hpi": 117.6
+            },
+            {
+                "quarter": "1984 Q1",
+                "cpi": 102.5,
+                "rate": 13.3,
+                "hpi": 119.3
+            },
+            {
+                "quarter": "1984 Q2",
+                "cpi": 103.5,
+                "rate": 14.0,
+                "hpi": 121.0
+            },
+            {
+                "quarter": "1984 Q3",
+                "cpi": 104.4,
+                "rate": 14.5,
+                "hpi": 122.1
+            },
+            {
+                "quarter": "1984 Q4",
+                "cpi": 105.3,
+                "rate": 13.6,
+                "hpi": 123.1
+            },
+            {
+                "quarter": "1985 Q1",
+                "cpi": 106.3,
+                "rate": 13.1,
+                "hpi": 124.8
+            },
+            {
+                "quarter": "1985 Q2",
+                "cpi": 107.2,
+                "rate": 12.8,
+                "hpi": 126.7
+            },
+            {
+                "quarter": "1985 Q3",
+                "cpi": 107.9,
+                "rate": 12.1,
+                "hpi": 128.7
+            },
+            {
+                "quarter": "1985 Q4",
+                "cpi": 109.0,
+                "rate": 11.7,
+                "hpi": 130.1
+            },
+            {
+                "quarter": "1986 Q1",
+                "cpi": 109.6,
+                "rate": 10.6,
+                "hpi": 132.6
+            },
+            {
+                "quarter": "1986 Q2",
+                "cpi": 109.0,
+                "rate": 10.2,
+                "hpi": 135.4
+            },
+            {
+                "quarter": "1986 Q3",
+                "cpi": 109.7,
+                "rate": 10.2,
+                "hpi": 137.5
+            },
+            {
+                "quarter": "1986 Q4",
+                "cpi": 110.5,
+                "rate": 9.7,
+                "hpi": 139.6
+            },
+            {
+                "quarter": "1987 Q1",
+                "cpi": 111.8,
+                "rate": 9.1,
+                "hpi": 142.4
+            },
+            {
+                "quarter": "1987 Q2",
+                "cpi": 113.1,
+                "rate": 10.3,
+                "hpi": 144.6
+            },
+            {
+                "quarter": "1987 Q3",
+                "cpi": 114.3,
+                "rate": 10.5,
+                "hpi": 146.2
+            },
+            {
+                "quarter": "1987 Q4",
+                "cpi": 115.3,
+                "rate": 10.9,
+                "hpi": 147.2
+            },
+            {
+                "quarter": "1988 Q1",
+                "cpi": 116.2,
+                "rate": 10.1,
+                "hpi": 149.5
+            },
+            {
+                "quarter": "1988 Q2",
+                "cpi": 117.6,
+                "rate": 10.4,
+                "hpi": 152.5
+            },
+            {
+                "quarter": "1988 Q3",
+                "cpi": 119.0,
+                "rate": 10.5,
+                "hpi": 154.1
+            },
+            {
+                "quarter": "1988 Q4",
+                "cpi": 120.3,
+                "rate": 10.4,
+                "hpi": 155.5
+            },
+            {
+                "quarter": "1989 Q1",
+                "cpi": 121.7,
+                "rate": 10.8,
+                "hpi": 157.3
+            },
+            {
+                "quarter": "1989 Q2",
+                "cpi": 123.6,
+                "rate": 10.6,
+                "hpi": 159.4
+            },
+            {
+                "quarter": "1989 Q3",
+                "cpi": 124.6,
+                "rate": 10.0,
+                "hpi": 162.8
+            },
+            {
+                "quarter": "1989 Q4",
+                "cpi": 125.9,
+                "rate": 9.8,
+                "hpi": 164.2
+            },
+            {
+                "quarter": "1990 Q1",
+                "cpi": 128.0,
+                "rate": 10.1,
+                "hpi": 165.1
+            },
+            {
+                "quarter": "1990 Q2",
+                "cpi": 129.3,
+                "rate": 10.3,
+                "hpi": 165.8
+            },
+            {
+                "quarter": "1990 Q3",
+                "cpi": 131.5,
+                "rate": 10.1,
+                "hpi": 166.8
+            },
+            {
+                "quarter": "1990 Q4",
+                "cpi": 133.8,
+                "rate": 10.0,
+                "hpi": 166.2
+            },
+            {
+                "quarter": "1991 Q1",
+                "cpi": 134.8,
+                "rate": 9.5,
+                "hpi": 167.6
+            },
+            {
+                "quarter": "1991 Q2",
+                "cpi": 135.6,
+                "rate": 9.5,
+                "hpi": 168.7
+            },
+            {
+                "quarter": "1991 Q3",
+                "cpi": 136.6,
+                "rate": 9.3,
+                "hpi": 169.0
+            },
+            {
+                "quarter": "1991 Q4",
+                "cpi": 137.7,
+                "rate": 8.7,
+                "hpi": 171.4
+            },
+            {
+                "quarter": "1992 Q1",
+                "cpi": 138.7,
+                "rate": 8.7,
+                "hpi": 172.7
+            },
+            {
+                "quarter": "1992 Q2",
+                "cpi": 139.7,
+                "rate": 8.7,
+                "hpi": 172.6
+            },
+            {
+                "quarter": "1992 Q3",
+                "cpi": 140.8,
+                "rate": 8.0,
+                "hpi": 174.6
+            },
+            {
+                "quarter": "1992 Q4",
+                "cpi": 142.0,
+                "rate": 8.2,
+                "hpi": 175.5
+            },
+            {
+                "quarter": "1993 Q1",
+                "cpi": 143.1,
+                "rate": 7.7,
+                "hpi": 175.6
+            },
+            {
+                "quarter": "1993 Q2",
+                "cpi": 144.1,
+                "rate": 7.5,
+                "hpi": 177.2
+            },
+            {
+                "quarter": "1993 Q3",
+                "cpi": 144.8,
+                "rate": 7.1,
+                "hpi": 178.7
+            },
+            {
+                "quarter": "1993 Q4",
+                "cpi": 146.0,
+                "rate": 7.0,
+                "hpi": 180.1
+            },
+            {
+                "quarter": "1994 Q1",
+                "cpi": 146.7,
+                "rate": 7.3,
+                "hpi": 181.3
+            },
+            {
+                "quarter": "1994 Q2",
+                "cpi": 147.5,
+                "rate": 8.4,
+                "hpi": 182.3
+            },
+            {
+                "quarter": "1994 Q3",
+                "cpi": 148.9,
+                "rate": 8.6,
+                "hpi": 183.1
+            },
+            {
+                "quarter": "1994 Q4",
+                "cpi": 149.8,
+                "rate": 9.1,
+                "hpi": 182.9
+            },
+            {
+                "quarter": "1995 Q1",
+                "cpi": 150.9,
+                "rate": 8.8,
+                "hpi": 183.9
+            },
+            {
+                "quarter": "1995 Q2",
+                "cpi": 152.1,
+                "rate": 7.9,
+                "hpi": 186.9
+            },
+            {
+                "quarter": "1995 Q3",
+                "cpi": 152.9,
+                "rate": 7.7,
+                "hpi": 189.8
+            },
+            {
+                "quarter": "1995 Q4",
+                "cpi": 153.7,
+                "rate": 7.3,
+                "hpi": 191.3
+            },
+            {
+                "quarter": "1996 Q1",
+                "cpi": 155.1,
+                "rate": 7.3,
+                "hpi": 193.4
+            },
+            {
+                "quarter": "1996 Q2",
+                "cpi": 156.4,
+                "rate": 8.1,
+                "hpi": 193.7
+            },
+            {
+                "quarter": "1996 Q3",
+                "cpi": 157.3,
+                "rate": 8.1,
+                "hpi": 194.6
+            },
+            {
+                "quarter": "1996 Q4",
+                "cpi": 158.7,
+                "rate": 7.7,
+                "hpi": 196.1
+            },
+            {
+                "quarter": "1997 Q1",
+                "cpi": 159.6,
+                "rate": 7.8,
+                "hpi": 197.7
+            },
+            {
+                "quarter": "1997 Q2",
+                "cpi": 160.0,
+                "rate": 7.9,
+                "hpi": 199.4
+            },
+            {
+                "quarter": "1997 Q3",
+                "cpi": 160.8,
+                "rate": 7.5,
+                "hpi": 202.1
+            },
+            {
+                "quarter": "1997 Q4",
+                "cpi": 161.7,
+                "rate": 7.2,
+                "hpi": 204.7
+            },
+            {
+                "quarter": "1998 Q1",
+                "cpi": 162.0,
+                "rate": 7.0,
+                "hpi": 207.8
+            },
+            {
+                "quarter": "1998 Q2",
+                "cpi": 162.5,
+                "rate": 7.1,
+                "hpi": 209.6
+            },
+            {
+                "quarter": "1998 Q3",
+                "cpi": 163.4,
+                "rate": 6.9,
+                "hpi": 212.5
+            },
+            {
+                "quarter": "1998 Q4",
+                "cpi": 164.1,
+                "rate": 6.8,
+                "hpi": 215.1
+            },
+            {
+                "quarter": "1999 Q1",
+                "cpi": 164.7,
+                "rate": 6.9,
+                "hpi": 217.3
+            },
+            {
+                "quarter": "1999 Q2",
+                "cpi": 166.0,
+                "rate": 7.2,
+                "hpi": 220.2
+            },
+            {
+                "quarter": "1999 Q3",
+                "cpi": 167.2,
+                "rate": 7.8,
+                "hpi": 223.3
+            },
+            {
+                "quarter": "1999 Q4",
+                "cpi": 168.4,
+                "rate": 7.8,
+                "hpi": 225.6
+            },
+            {
+                "quarter": "2000 Q1",
+                "cpi": 170.1,
+                "rate": 8.3,
+                "hpi": 229.9
+            },
+            {
+                "quarter": "2000 Q2",
+                "cpi": 171.4,
+                "rate": 8.3,
+                "hpi": 233.7
+            },
+            {
+                "quarter": "2000 Q3",
+                "cpi": 173.0,
+                "rate": 8.0,
+                "hpi": 238.0
+            },
+            {
+                "quarter": "2000 Q4",
+                "cpi": 174.2,
+                "rate": 7.6,
+                "hpi": 241.6
+            },
+            {
+                "quarter": "2001 Q1",
+                "cpi": 175.9,
+                "rate": 7.0,
+                "hpi": 247.6
+            },
+            {
+                "quarter": "2001 Q2",
+                "cpi": 177.1,
+                "rate": 7.1,
+                "hpi": 251.7
+            },
+            {
+                "quarter": "2001 Q3",
+                "cpi": 177.6,
+                "rate": 7.0,
+                "hpi": 255.6
+            },
+            {
+                "quarter": "2001 Q4",
+                "cpi": 177.5,
+                "rate": 6.8,
+                "hpi": 258.8
+            },
+            {
+                "quarter": "2002 Q1",
+                "cpi": 178.1,
+                "rate": 7.0,
+                "hpi": 262.5
+            },
+            {
+                "quarter": "2002 Q2",
+                "cpi": 179.5,
+                "rate": 6.8,
+                "hpi": 267.0
+            },
+            {
+                "quarter": "2002 Q3",
+                "cpi": 180.4,
+                "rate": 6.3,
+                "hpi": 272.3
+            },
+            {
+                "quarter": "2002 Q4",
+                "cpi": 181.5,
+                "rate": 6.1,
+                "hpi": 276.1
+            },
+            {
+                "quarter": "2003 Q1",
+                "cpi": 183.4,
+                "rate": 5.8,
+                "hpi": 279.5
+            },
+            {
+                "quarter": "2003 Q2",
+                "cpi": 183.1,
+                "rate": 5.5,
+                "hpi": 282.9
+            },
+            {
+                "quarter": "2003 Q3",
+                "cpi": 184.4,
+                "rate": 6.0,
+                "hpi": 287.3
+            },
+            {
+                "quarter": "2003 Q4",
+                "cpi": 185.1,
+                "rate": 5.9,
+                "hpi": 295.4
+            },
+            {
+                "quarter": "2004 Q1",
+                "cpi": 186.7,
+                "rate": 5.6,
+                "hpi": 300.0
+            },
+            {
+                "quarter": "2004 Q2",
+                "cpi": 188.2,
+                "rate": 6.1,
+                "hpi": 307.4
+            },
+            {
+                "quarter": "2004 Q3",
+                "cpi": 189.4,
+                "rate": 5.9,
+                "hpi": 319.1
+            },
+            {
+                "quarter": "2004 Q4",
+                "cpi": 191.4,
+                "rate": 5.7,
+                "hpi": 325.9
+            },
+            {
+                "quarter": "2005 Q1",
+                "cpi": 192.4,
+                "rate": 5.8,
+                "hpi": 333.4
+            },
+            {
+                "quarter": "2005 Q2",
+                "cpi": 193.7,
+                "rate": 5.7,
+                "hpi": 344.1
+            },
+            {
+                "quarter": "2005 Q3",
+                "cpi": 196.6,
+                "rate": 5.8,
+                "hpi": 354.5
+            },
+            {
+                "quarter": "2005 Q4",
+                "cpi": 198.4,
+                "rate": 6.2,
+                "hpi": 362.6
+            },
+            {
+                "quarter": "2006 Q1",
+                "cpi": 199.5,
+                "rate": 6.2,
+                "hpi": 368.3
+            },
+            {
+                "quarter": "2006 Q2",
+                "cpi": 201.3,
+                "rate": 6.6,
+                "hpi": 372.1
+            },
+            {
+                "quarter": "2006 Q3",
+                "cpi": 203.2,
+                "rate": 6.6,
+                "hpi": 375.2
+            },
+            {
+                "quarter": "2006 Q4",
+                "cpi": 202.3,
+                "rate": 6.2,
+                "hpi": 379.0
+            },
+            {
+                "quarter": "2007 Q1",
+                "cpi": 204.3,
+                "rate": 6.2,
+                "hpi": 380.4
+            },
+            {
+                "quarter": "2007 Q2",
+                "cpi": 206.6,
+                "rate": 6.4,
+                "hpi": 380.2
+            },
+            {
+                "quarter": "2007 Q3",
+                "cpi": 207.9,
+                "rate": 6.6,
+                "hpi": 375.9
+            },
+            {
+                "quarter": "2007 Q4",
+                "cpi": 210.5,
+                "rate": 6.2,
+                "hpi": 374.7
+            },
+            {
+                "quarter": "2008 Q1",
+                "cpi": 212.8,
+                "rate": 5.9,
+                "hpi": 371.9
+            },
+            {
+                "quarter": "2008 Q2",
+                "cpi": 215.5,
+                "rate": 6.1,
+                "hpi": 362.5
+            },
+            {
+                "quarter": "2008 Q3",
+                "cpi": 218.9,
+                "rate": 6.3,
+                "hpi": 351.1
+            },
+            {
+                "quarter": "2008 Q4",
+                "cpi": 213.8,
+                "rate": 5.8,
+                "hpi": 347.9
+            },
+            {
+                "quarter": "2009 Q1",
+                "cpi": 212.4,
+                "rate": 5.1,
+                "hpi": 350.4
+            },
+            {
+                "quarter": "2009 Q2",
+                "cpi": 213.5,
+                "rate": 5.0,
+                "hpi": 341.2
+            },
+            {
+                "quarter": "2009 Q3",
+                "cpi": 215.3,
+                "rate": 5.2,
+                "hpi": 332.4
+            },
+            {
+                "quarter": "2009 Q4",
+                "cpi": 217.0,
+                "rate": 4.9,
+                "hpi": 329.8
+            },
+            {
+                "quarter": "2010 Q1",
+                "cpi": 217.4,
+                "rate": 5.0,
+                "hpi": 325.9
+            },
+            {
+                "quarter": "2010 Q2",
+                "cpi": 217.3,
+                "rate": 4.9,
+                "hpi": 322.9
+            },
+            {
+                "quarter": "2010 Q3",
+                "cpi": 217.9,
+                "rate": 4.4,
+                "hpi": 326.0
+            },
+            {
+                "quarter": "2010 Q4",
+                "cpi": 219.7,
+                "rate": 4.4,
+                "hpi": 323.7
+            },
+            {
+                "quarter": "2011 Q1",
+                "cpi": 222.0,
+                "rate": 4.8,
+                "hpi": 314.7
+            },
+            {
+                "quarter": "2011 Q2",
+                "cpi": 224.6,
+                "rate": 4.7,
+                "hpi": 309.2
+            },
+            {
+                "quarter": "2011 Q3",
+                "cpi": 226.0,
+                "rate": 4.3,
+                "hpi": 311.5
+            },
+            {
+                "quarter": "2011 Q4",
+                "cpi": 227.0,
+                "rate": 4.0,
+                "hpi": 312.9
+            },
+            {
+                "quarter": "2012 Q1",
+                "cpi": 228.3,
+                "rate": 3.9,
+                "hpi": 309.6
+            },
+            {
+                "quarter": "2012 Q2",
+                "cpi": 228.8,
+                "rate": 3.8,
+                "hpi": 308.2
+            },
+            {
+                "quarter": "2012 Q3",
+                "cpi": 229.8,
+                "rate": 3.6,
+                "hpi": 312.3
+            },
+            {
+                "quarter": "2012 Q4",
+                "cpi": 231.4,
+                "rate": 3.4,
+                "hpi": 314.8
+            },
+            {
+                "quarter": "2013 Q1",
+                "cpi": 232.3,
+                "rate": 3.5,
+                "hpi": 316.3
+            },
+            {
+                "quarter": "2013 Q2",
+                "cpi": 232.0,
+                "rate": 3.7,
+                "hpi": 321.1
+            },
+            {
+                "quarter": "2013 Q3",
+                "cpi": 233.3,
+                "rate": 4.4,
+                "hpi": 325.7
+            },
+            {
+                "quarter": "2013 Q4",
+                "cpi": 234.2,
+                "rate": 4.3,
+                "hpi": 328.3
+            },
+            {
+                "quarter": "2014 Q1",
+                "cpi": 235.6,
+                "rate": 4.4,
+                "hpi": 330.9
+            },
+            {
+                "quarter": "2014 Q2",
+                "cpi": 236.9,
+                "rate": 4.2,
+                "hpi": 337.4
+            },
+            {
+                "quarter": "2014 Q3",
+                "cpi": 237.5,
+                "rate": 4.1,
+                "hpi": 342.2
+            },
+            {
+                "quarter": "2014 Q4",
+                "cpi": 236.9,
+                "rate": 4.0,
+                "hpi": 345.0
+            },
+            {
+                "quarter": "2015 Q1",
+                "cpi": 235.4,
+                "rate": 3.7,
+                "hpi": 348.8
+            },
+            {
+                "quarter": "2015 Q2",
+                "cpi": 237.0,
+                "rate": 3.8,
+                "hpi": 354.4
+            },
+            {
+                "quarter": "2015 Q3",
+                "cpi": 237.9,
+                "rate": 4.0,
+                "hpi": 359.4
+            },
+            {
+                "quarter": "2015 Q4",
+                "cpi": 237.8,
+                "rate": 3.9,
+                "hpi": 362.3
+            },
+            {
+                "quarter": "2016 Q1",
+                "cpi": 237.7,
+                "rate": 3.7,
+                "hpi": 365.7
+            },
+            {
+                "quarter": "2016 Q2",
+                "cpi": 239.6,
+                "rate": 3.6,
+                "hpi": 372.5
+            },
+            {
+                "quarter": "2016 Q3",
+                "cpi": 240.6,
+                "rate": 3.4,
+                "hpi": 379.1
+            },
+            {
+                "quarter": "2016 Q4",
+                "cpi": 242.1,
+                "rate": 3.8,
+                "hpi": 382.0
+            },
+            {
+                "quarter": "2017 Q1",
+                "cpi": 243.8,
+                "rate": 4.2,
+                "hpi": 384.7
+            },
+            {
+                "quarter": "2017 Q2",
+                "cpi": 244.1,
+                "rate": 4.0,
+                "hpi": 393.3
+            },
+            {
+                "quarter": "2017 Q3",
+                "cpi": 245.3,
+                "rate": 3.9,
+                "hpi": 399.4
+            },
+            {
+                "quarter": "2017 Q4",
+                "cpi": 247.2,
+                "rate": 3.9,
+                "hpi": 402.7
+            },
+            {
+                "quarter": "2018 Q1",
+                "cpi": 249.3,
+                "rate": 4.3,
+                "hpi": 408.3
+            },
+            {
+                "quarter": "2018 Q2",
+                "cpi": 250.7,
+                "rate": 4.5,
+                "hpi": 415.8
+            },
+            {
+                "quarter": "2018 Q3",
+                "cpi": 251.7,
+                "rate": 4.6,
+                "hpi": 420.9
+            },
+            {
+                "quarter": "2018 Q4",
+                "cpi": 252.7,
+                "rate": 4.8,
+                "hpi": 422.3
+            },
+            {
+                "quarter": "2019 Q1",
+                "cpi": 253.4,
+                "rate": 4.4,
+                "hpi": 427.1
+            },
+            {
+                "quarter": "2019 Q2",
+                "cpi": 255.2,
+                "rate": 4.0,
+                "hpi": 434.2
+            },
+            {
+                "quarter": "2019 Q3",
+                "cpi": 256.1,
+                "rate": 3.7,
+                "hpi": 439.8
+            },
+            {
+                "quarter": "2019 Q4",
+                "cpi": 257.9,
+                "rate": 3.7,
+                "hpi": 443.6
+            },
+            {
+                "quarter": "2020 Q1",
+                "cpi": 258.8,
+                "rate": 3.5,
+                "hpi": 448.8
+            },
+            {
+                "quarter": "2020 Q2",
+                "cpi": 256.3,
+                "rate": 3.2,
+                "hpi": 453.3
+            },
+            {
+                "quarter": "2020 Q3",
+                "cpi": 259.2,
+                "rate": 3.0,
+                "hpi": 461.3
+            },
+            {
+                "quarter": "2020 Q4",
+                "cpi": 261.1,
+                "rate": 2.8,
+                "hpi": 471.4
+            },
+            {
+                "quarter": "2021 Q1",
+                "cpi": 263.7,
+                "rate": 2.9,
+                "hpi": 482.9
+            },
+            {
+                "quarter": "2021 Q2",
+                "cpi": 268.6,
+                "rate": 3.0,
+                "hpi": 509.7
+            },
+            {
+                "quarter": "2021 Q3",
+                "cpi": 272.8,
+                "rate": 2.9,
+                "hpi": 538.0
+            },
+            {
+                "quarter": "2021 Q4",
+                "cpi": 278.8,
+                "rate": 3.1,
+                "hpi": 556.4
+            },
+            {
+                "quarter": "2022 Q1",
+                "cpi": 284.9,
+                "rate": 3.8,
+                "hpi": 576.6
+            },
+            {
+                "quarter": "2022 Q2",
+                "cpi": 291.6,
+                "rate": 5.3,
+                "hpi": 613.8
+            },
+            {
+                "quarter": "2022 Q3",
+                "cpi": 295.5,
+                "rate": 5.6,
+                "hpi": 623.3
+            },
+            {
+                "quarter": "2022 Q4",
+                "cpi": 298.5,
+                "rate": 6.7,
+                "hpi": 616.7
+            },
+            {
+                "quarter": "2023 Q1",
+                "cpi": 301.2,
+                "rate": 6.4,
+                "hpi": 620.3
+            },
+            {
+                "quarter": "2023 Q2",
+                "cpi": 303.4,
+                "rate": 6.5,
+                "hpi": 638.5
+            },
+            {
+                "quarter": "2023 Q3",
+                "cpi": 306.0,
+                "rate": 7.0,
+                "hpi": 649.1
+            },
+            {
+                "quarter": "2023 Q4",
+                "cpi": 308.2,
+                "rate": 7.3,
+                "hpi": 649.4
+            },
+            {
+                "quarter": "2024 Q1",
+                "cpi": 311.0,
+                "rate": 6.7,
+                "hpi": 658.6
+            },
+            {
+                "quarter": "2024 Q2",
+                "cpi": 313.1,
+                "rate": 7.0,
+                "hpi": 674.3
+            },
+            {
+                "quarter": "2024 Q3",
+                "cpi": 314.1,
+                "rate": 6.5,
+                "hpi": 681.1
+            },
+            {
+                "quarter": "2024 Q4",
+                "cpi": 316.6,
+                "rate": 6.6,
+                "hpi": 684.9
+            },
+            {
+                "quarter": "2025 Q1",
+                "cpi": 319.5,
+                "rate": 6.8,
+                "hpi": 689.9
+            },
+            {
+                "quarter": "2025 Q2",
+                "cpi": 320.8,
+                "rate": 6.8,
+                "hpi": 700.2
+            },
+            {
+                "quarter": "2025 Q3",
+                "cpi": 323.2,
+                "rate": 6.6,
+                "hpi": 704.3
+            },
+            {
+                "quarter": "2025 Q4",
+                "cpi": 325.5,
+                "rate": 6.2,
+                "hpi": 708.3
+            },
+            {
+                "quarter": "2026 Q1",
+                "cpi": 328.1,
+                "rate": 6.1,
+                "hpi": 713.1
+            }
+        ];
+
+        const margin = { top: 40, right: 40, bottom: 50, left: 70 };
+        const width = 800 - margin.left - margin.right;
+        const height = 450 - margin.top - margin.bottom;
+
+        const svg = d3.select('#graph').append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+        const tooltip = d3.select('#tooltip');
+
+        const guideX = svg.append('line').attr('class', 'guide-line');
+        const guideY = svg.append('line').attr('class', 'guide-line');
+
+        function addAxisTitles(xTitle, yTitle) {
+            svg.append('text')
+                .attr('class', 'axis-label')
+                .attr('x', width / 2)
+                .attr('y', height + 40)
+                .style('text-anchor', 'middle')
+                .text(xTitle);
+
+            svg.append('text')
+                .attr('class', 'axis-label')
+                .attr('transform', 'rotate(-90)')
+                .attr('x', -height / 2)
+                .attr('y', -50)
+                .style('text-anchor', 'middle')
+                .text(yTitle);
+        }
+
+        function showGuides(x1, y1, x2, y2) {
+            guideX.attr('x1', x1).attr('y1', y1).attr('x2', x2).attr('y2', y2).style('opacity', 1);
+            guideY.attr('x1', x1).attr('y1', y1).attr('x2', x2).attr('y2', y2).style('opacity', 1);
+        }
+
+        function hideGuides() {
+            guideX.style('opacity', 0);
+            guideY.style('opacity', 0);
+        }
+
+        function autoHoverLastPoint() {
+            const lastIndex = data.length - 1;
+            const hoverDots = svg.selectAll('.hover-dot');
+            if (!hoverDots.empty()) {
+                const lastDot = hoverDots.filter((d, i) => i === lastIndex);
+                if (!lastDot.empty()) {
+                    const node = lastDot.node();
+                    if (node) {
+                        const rect = node.getBoundingClientRect();
+                        const cx = rect.left + rect.width / 2;
+                        const cy = rect.top + rect.height / 2;
+
+                        const evOver = new MouseEvent('mouseover', {
+                            bubbles: true,
+                            clientX: cx,
+                            clientY: cy,
+                            pageX: cx,
+                            pageY: cy
+                        });
+                        node.dispatchEvent(evOver);
+
+                        setTimeout(() => {
+                            const evOut = new MouseEvent('mouseout', { bubbles: true });
+                            node.dispatchEvent(evOut);
+                        }, 5000);
+                    }
+                }
+            }
+        }
+
+        function changeScene(direction) {
+            currentScene += direction;
+            d3.select('#prev-button').property('disabled', currentScene === 0);
+            d3.select('#next-button').property('disabled', currentScene === 3);
+            renderScene();
+        }
+
+        function renderScene() {
+            svg.selectAll('*').remove();
+
+            const newGuideX = svg.append('line').attr('class', 'guide-line');
+            const newGuideY = svg.append('line').attr('class', 'guide-line');
+            guideX.remove(); guideY.remove();
+            const gx = newGuideX;
+            const gy = newGuideY;
+
+            function showGuidesLocal(x1, y1, x2, y2) {
+                gx.attr('x1', x1).attr('y1', y1).attr('x2', x2).attr('y2', y2).style('opacity', 1);
+                gy.attr('x1', x1).attr('y1', y1).attr('x2', x2).attr('y2', y2).style('opacity', 1);
+            }
+
+            function hideGuidesLocal() {
+                gx.style('opacity', 0);
+                gy.style('opacity', 0);
+            }
+
+            function addAnnotation(text, xPos, yPos, anchor = 'end', dx = -10, dy = -20) {
+                const labelX = Math.min(width - 10, Math.max(10, xPos + dx));
+                const labelY = Math.min(height - 10, Math.max(10, yPos + dy));
+
+                const group = svg.append('g')
+                    .attr('transform', `translate(${labelX}, ${labelY})`);
+
+                const textEl = group.append('text')
+                    .attr('text-anchor', anchor)
+                    .attr('font-family', '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif')
+                    .attr('fill', 'black')
+                    .text(text);
+
+                const bbox = textEl.node().getBBox();
+                const padding = 6;
+                const rectWidth = bbox.width + padding * 2;
+                const rectHeight = bbox.height + padding * 2;
+
+                let rectX = 0;
+                if (anchor === 'middle') rectX = -rectWidth / 2;
+                else if (anchor === 'start') rectX = -padding;
+                else rectX = -rectWidth + padding;
+
+                group.insert('rect', 'text')
+                    .attr('x', rectX)
+                    .attr('y', -bbox.height / 2 - padding / 2)
+                    .attr('width', rectWidth)
+                    .attr('height', rectHeight)
+                    .attr('rx', 5)
+                    .attr('ry', 5)
+                    .attr('fill', 'white')
+                    .attr('stroke', '#cbd5e1')
+                    .attr('stroke-width', 0.8)
+                    .attr('opacity', 0.9);
+
+                const lineX1 = Math.min(width, Math.max(0, xPos));
+                const lineY1 = Math.min(height, Math.max(0, yPos));
+                const lineX2 = labelX;
+                const lineY2 = labelY + (labelY < yPos ? 8 : -8);
+
+                svg.append('line')
+                    .attr('x1', lineX1)
+                    .attr('y1', lineY1)
+                    .attr('x2', lineX2)
+                    .attr('y2', lineY2)
+                    .attr('stroke', '#94a3b8')
+                    .attr('stroke-width', 1)
+                    .attr('stroke-dasharray', '3 3')
+                    .attr('opacity', 0.6);
+            }
+
+            if (!data.length) return;
+
+            const analysisContainer = document.getElementById('scene-analysis-container');
+            const analysisTitle = document.getElementById('analysis-title');
+            const analysisText = document.getElementById('analysis-text');
+
+            const sceneAnalyses = [
+                {
+                    title: 'View 1: Inflation Over Time',
+                    text: 'This chart shows how inflation moved across the full time period and provides the macroeconomic backdrop for the dashboard. It helps explain why later mortgage-rate changes happened in the first place and sets up the historical context for the other views.'
+                },
+                {
+                    title: 'View 2: Mortgage Rates Over Time',
+                    text: 'This chart shows 30-year mortgage rates over time. The key pattern is the very high rates in the early 1980s followed by decades of decline, with rates becoming much lower in the 2020s. That shift is important, but it does not by itself make housing more affordable.'
+                },
+                {
+                    title: 'View 3: Rates vs Housing Prices',
+                    text: 'This scatter plot compares mortgage rates with house prices directly. The pattern shows that lower rates are not matched by lower house prices. Instead, the newest observations sit at lower rates but much higher house price index values. That is the clearest evidence that affordability did not improve simply because rates fell.'
+                },
+                {
+                    title: 'View 4: Inflation vs Housing Prices',
+                    text: 'This time-series view compares inflation with house prices more directly. It shows that housing prices rise far faster than inflation in the most recent decades, which helps explain why cheaper borrowing did not translate into easier home buying.'
+                }
+            ];
+
+            analysisTitle.textContent = sceneAnalyses[currentScene].title;
+            analysisText.textContent = sceneAnalyses[currentScene].text;
+
+            if (currentScene === 0) {
+                d3.select('#scene-title').text('1. Inflation Over Time');
+                d3.select('#scene-desc').text('The first view shows how inflation changed over time and gives the overall macroeconomic backdrop.');
+
+                const x = d3.scalePoint().domain(data.map(d => d.quarter)).range([0, width]).padding(0.5);
+                const y = d3.scaleLinear().domain([0, d3.max(data, d => d.cpi)]).nice().range([height, 0]);
+                const line = d3.line().x(d => x(d.quarter)).y(d => y(d.cpi));
+
+                const xAxis = d3.axisBottom(x)
+                    .tickValues(x.domain().filter((d, i) => !(i % 20)))
+                    .tickFormat(d => d.split(' ')[0]);
+
+                svg.append('g').attr('transform', `translate(0,${height})`).call(xAxis);
+                svg.append('g').call(d3.axisLeft(y).tickSize(-width));
+
+                const path = svg.append('path')
+                    .datum(data)
+                    .attr('fill', 'none')
+                    .attr('stroke', 'steelblue')
+                    .attr('stroke-width', 2)
+                    .attr('d', line)
+                    .attr('stroke-dasharray', function () { return this.getTotalLength(); })
+                    .attr('stroke-dashoffset', function () { return this.getTotalLength(); })
+                    .transition()
+                    .duration(800)
+                    .attr('stroke-dashoffset', 0);
+
+                svg.selectAll('.hover-dot')
+                    .data(data)
+                    .enter()
+                    .append('circle')
+                    .attr('class', 'hover-dot')
+                    .attr('cx', d => x(d.quarter))
+                    .attr('cy', d => y(d.cpi))
+                    .attr('r', 0)
+                    .attr('fill', 'transparent')
+                    .style('pointer-events', 'all')
+                    .transition()
+                    .delay(400)
+                    .duration(400)
+                    .attr('r', 7)
+                    .on('end', function () {
+                        d3.select(this).on('mouseover', function (event, d) {
+                            const px = x(d.quarter), py = y(d.cpi);
+                            showGuidesLocal(px, py, px, height);
+                            tooltip.style('opacity', 1)
+                                .html(`<strong>${d.quarter.replace("Q", "Quarter ")}</strong><br>Avg. Consumer Price Index (Inflation): ${d.cpi}`)
+                                .style('left', (event.pageX + 10) + 'px')
+                                .style('top', (event.pageY - 28) + 'px');
+                        })
+                            .on('mouseout', function () {
+                                hideGuidesLocal();
+                                tooltip.style('opacity', 0);
+                            });
+                    });
+
+                addAxisTitles('Year', 'Avg. Consumer Price Index (Inflation)');
+
+                const midData = data[Math.floor(data.length * 0.7)];
+                addAnnotation('Inflation continues to rise sharply', x(midData.quarter), y(midData.cpi), 'end', -20, -30);
+
+                setTimeout(autoHoverLastPoint, 900);
+
+            } else if (currentScene === 1) {
+                d3.select('#scene-title').text('2. Mortgage Rates Over Time');
+                d3.select('#scene-desc').text('The second view shows how 30-year mortgage rates moved across the same period.');
+
+                const x = d3.scalePoint().domain(data.map(d => d.quarter)).range([0, width]).padding(0.5);
+                const y = d3.scaleLinear().domain([0, d3.max(data, d => d.rate)]).nice().range([height, 0]);
+                const line = d3.line().x(d => x(d.quarter)).y(d => y(d.rate));
+
+                const xAxis = d3.axisBottom(x)
+                    .tickValues(x.domain().filter((d, i) => !(i % 20)))
+                    .tickFormat(d => d.split(' ')[0]);
+
+                svg.append('g').attr('transform', `translate(0,${height})`).call(xAxis);
+                svg.append('g').call(d3.axisLeft(y).tickSize(-width));
+
+                const path = svg.append('path')
+                    .datum(data)
+                    .attr('fill', 'none')
+                    .attr('stroke', 'darkorange')
+                    .attr('stroke-width', 2)
+                    .attr('d', line)
+                    .attr('stroke-dasharray', function () { return this.getTotalLength(); })
+                    .attr('stroke-dashoffset', function () { return this.getTotalLength(); })
+                    .transition()
+                    .duration(800)
+                    .attr('stroke-dashoffset', 0);
+
+                svg.selectAll('.hover-dot')
+                    .data(data)
+                    .enter()
+                    .append('circle')
+                    .attr('class', 'hover-dot')
+                    .attr('cx', d => x(d.quarter))
+                    .attr('cy', d => y(d.rate))
+                    .attr('r', 0)
+                    .attr('fill', 'transparent')
+                    .style('pointer-events', 'all')
+                    .transition()
+                    .delay(400)
+                    .duration(400)
+                    .attr('r', 7)
+                    .on('end', function () {
+                        d3.select(this).on('mouseover', function (event, d) {
+                            const px = x(d.quarter), py = y(d.rate);
+                            showGuidesLocal(px, py, px, height);
+                            tooltip.style('opacity', 1)
+                                .html(`<strong>${d.quarter.replace("Q", "Quarter ")}</strong><br>30-Year Mortgage Rate (%): ${d.rate}%`)
+                                .style('left', (event.pageX + 10) + 'px')
+                                .style('top', (event.pageY - 28) + 'px');
+                        })
+                            .on('mouseout', function () {
+                                hideGuidesLocal();
+                                tooltip.style('opacity', 0);
+                            });
+                    });
+
+                addAxisTitles('Year', '30-Year Mortgage Rate (%)');
+
+                const peak = data.reduce((a, b) => a.rate > b.rate ? a : b);
+                addAnnotation('Peak rates: ~17.7%', x(peak.quarter), y(peak.rate), 'start', 30, 10);
+
+                setTimeout(autoHoverLastPoint, 900);
+
+            } else if (currentScene === 2) {
+                d3.select('#scene-title').text('3. Rates vs Housing Prices');
+                d3.select('#scene-desc').text('The third view compares mortgage rates with house prices to show that lower rates do not necessarily mean lower housing prices.');
+
+                const x = d3.scaleLinear().domain([d3.min(data, d => d.rate) - 1, d3.max(data, d => d.rate) + 1]).range([0, width]);
+                const y = d3.scaleLinear().domain([0, d3.max(data, d => d.hpi)]).nice().range([height, 0]);
+
+                svg.append('g').attr('transform', `translate(0,${height})`).call(d3.axisBottom(x).tickSize(-height));
+                svg.append('g').call(d3.axisLeft(y).tickSize(-width));
+
+                svg.selectAll('circle')
+                    .data(data)
+                    .enter()
+                    .append('circle')
+                    .attr('cx', d => x(d.rate))
+                    .attr('cy', d => y(d.hpi))
+                    .attr('r', 0)
+                    .attr('fill', 'darkorange')
+                    .attr('opacity', 0.7)
+                    .attr('stroke', 'black')
+                    .transition()
+                    .duration(600)
+                    .delay((d, i) => i * 3)
+                    .attr('r', 6)
+                    .on('end', function (d, i) {
+                        d3.select(this).on('mouseover', function (event, d) {
+                            d3.select(this).attr('r', 9).attr('opacity', 1);
+                            const px = x(d.rate), py = y(d.hpi);
+                            showGuidesLocal(px, py, px, height);
+                            tooltip.style('opacity', 1)
+                                .html(`<strong>${d.quarter.replace("Q", "Quarter ")}</strong><br>Avg. Consumer Price Index (Inflation): ${d.cpi}<br>30-Year Mortgage Rate (%): ${d.rate}%<br>US House Price Index: ${d.hpi}`)
+                                .style('left', (event.pageX + 10) + 'px')
+                                .style('top', (event.pageY - 28) + 'px');
+                        })
+                            .on('mouseout', function () {
+                                d3.select(this).attr('r', 6).attr('opacity', 0.7);
+                                hideGuidesLocal();
+                                tooltip.style('opacity', 0);
+                            });
+                    });
+
+                addAxisTitles('30-Year Mortgage Rate (%)', 'US House Price Index');
+
+                const midData = data[Math.floor(data.length * 0.5)];
+                addAnnotation('Low rates doesn\'t mean low prices', x(midData.rate), y(midData.hpi), 'start', 120, -30);
+
+                setTimeout(autoHoverLastPoint, 900);
+
+            } else {
+                d3.select('#scene-title').text('4. Inflation vs Housing Prices');
+                d3.select('#scene-desc').text('The fourth view compares inflation with house prices to show that housing prices have outpaced inflation in recent decades.');
+
+                const x = d3.scaleLinear().domain([d3.min(data, d => d.cpi) - 10, d3.max(data, d => d.cpi) + 10]).range([0, width]);
+                const y = d3.scaleLinear().domain([0, d3.max(data, d => d.hpi)]).nice().range([height, 0]);
+
+                svg.append('g').attr('transform', `translate(0,${height})`).call(d3.axisBottom(x).tickSize(-height));
+                svg.append('g').call(d3.axisLeft(y).tickSize(-width));
+
+                svg.selectAll('circle')
+                    .data(data)
+                    .enter()
+                    .append('circle')
+                    .attr('cx', d => x(d.cpi))
+                    .attr('cy', d => y(d.hpi))
+                    .attr('r', 0)
+                    .attr('fill', 'steelblue')
+                    .attr('opacity', 0.7)
+                    .attr('stroke', 'black')
+                    .transition()
+                    .duration(600)
+                    .delay((d, i) => i * 3)
+                    .attr('r', 5)
+                    .on('end', function (d, i) {
+                        d3.select(this).on('mouseover', function (event, d) {
+                            d3.select(this).attr('r', 9).attr('opacity', 1);
+                            const px = x(d.cpi), py = y(d.hpi);
+                            showGuidesLocal(px, py, px, height);
+                            tooltip.style('opacity', 1)
+                                .html(`<strong>${d.quarter.replace("Q", "Quarter ")}</strong><br>Avg. Consumer Price Index (Inflation): ${d.cpi}<br>30-Year Mortgage Rate (%): ${d.rate}%<br>US House Price Index: ${d.hpi}`)
+                                .style('left', (event.pageX + 10) + 'px')
+                                .style('top', (event.pageY - 28) + 'px');
+                        })
+                            .on('mouseout', function () {
+                                d3.select(this).attr('r', 5).attr('opacity', 0.7);
+                                hideGuidesLocal();
+                                tooltip.style('opacity', 0);
+                            });
+                    });
+
+                addAxisTitles('Avg. Consumer Price Index (Inflation)', 'US House Price Index');
+
+                const midData = data[Math.floor(data.length * 0.6)];
+                addAnnotation('Prices outpaced inflation', x(midData.cpi), y(midData.hpi), 'end', -20, -30);
+
+                setTimeout(autoHoverLastPoint, 900);
+            }
+        }
+
+        renderScene();
+    </script>
+</body>
+
+</html>
